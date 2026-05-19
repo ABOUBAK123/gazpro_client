@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:provider/provider.dart';
 import '../core/constants.dart';
 import '../models/store.dart';
 import '../providers/cart_provider.dart';
+import '../providers/store_provider.dart';
 import 'cart_screen.dart';
 
 class StoreDetailScreen extends StatelessWidget {
@@ -72,10 +74,14 @@ class StoreDetailScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
           sliver: SliverGrid(
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 0.78,
+              crossAxisCount: 2, crossAxisSpacing: 12, mainAxisSpacing: 12, childAspectRatio: 0.72,
             ),
             delegate: SliverChildBuilderDelegate(
-              (ctx, i) => _ProductCard(store: store, product: store.products[i]),
+              (ctx, i) => _ProductCard(
+                store: store,
+                product: store.products[i],
+                deliveryFee: context.watch<StoreProvider>().deliveryFee,
+              ),
               childCount: store.products.length,
             ),
           ),
@@ -138,7 +144,8 @@ class _CartBadge extends StatelessWidget {
 class _ProductCard extends StatelessWidget {
   final Store store;
   final GasProduct product;
-  const _ProductCard({required this.store, required this.product});
+  final double deliveryFee;
+  const _ProductCard({required this.store, required this.product, required this.deliveryFee});
 
   Color _brandColor() => switch (product.brand.toLowerCase()) {
     'total'  => const Color(0xFFE31937),
@@ -201,6 +208,13 @@ class _ProductCard extends StatelessWidget {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${product.weight} kg', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
             Text('${fmt.format(product.unitPrice)} FCFA', style: const TextStyle(color: kPrimary, fontWeight: FontWeight.w600, fontSize: 13)),
+            if (deliveryFee > 0)
+              Row(children: [
+                const Icon(Icons.local_shipping_outlined, size: 11, color: Colors.orange),
+                const SizedBox(width: 3),
+                Text('+${fmt.format(deliveryFee)} livraison',
+                    style: const TextStyle(color: Colors.orange, fontSize: 10, fontWeight: FontWeight.w500)),
+              ]),
             Text('Stock: ${product.quantity}', style: const TextStyle(color: Colors.grey, fontSize: 11)),
             const SizedBox(height: 8),
 

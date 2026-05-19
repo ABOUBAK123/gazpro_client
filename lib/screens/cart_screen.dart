@@ -53,6 +53,7 @@ class _CartScreenState extends State<CartScreen> {
           weight:          item.product.weight,
           quantity:        item.qty,
           unitPrice:       item.product.unitPrice,
+          deliveryFee:     cart.deliveryFee,
           deliveryAddress: _address.text.trim(),
           clientName:      _name.text.trim(),
           clientPhone:     _phone.text.trim(),
@@ -78,7 +79,15 @@ class _CartScreenState extends State<CartScreen> {
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>();
+    final sp   = context.watch<StoreProvider>();
     final fmt  = NumberFormat('#,###', 'fr_FR');
+
+    // Sync delivery fee from store settings
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (cart.deliveryFee != sp.deliveryFee) {
+        context.read<CartProvider>().setDeliveryFee(sp.deliveryFee);
+      }
+    });
 
     return Scaffold(
       backgroundColor: kSurface,
@@ -109,10 +118,29 @@ class _CartScreenState extends State<CartScreen> {
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     child: Padding(
                       padding: const EdgeInsets.all(16),
-                      child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                        const Text('Total à payer', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                        Text('${fmt.format(cart.total)} FCFA',
-                            style: const TextStyle(color: kPrimary, fontWeight: FontWeight.bold, fontSize: 20)),
+                      child: Column(children: [
+                        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                          const Text('Sous-total', style: TextStyle(color: Colors.grey, fontSize: 14)),
+                          Text('${fmt.format(cart.subtotal)} FCFA', style: const TextStyle(color: Colors.grey, fontSize: 14)),
+                        ]),
+                        if (cart.deliveryFee > 0) ...[
+                          const SizedBox(height: 6),
+                          Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                            Row(children: [
+                              const Icon(Icons.local_shipping_outlined, size: 14, color: Colors.orange),
+                              const SizedBox(width: 4),
+                              const Text('Frais de livraison', style: TextStyle(color: Colors.orange, fontSize: 14)),
+                            ]),
+                            Text('${fmt.format(cart.deliveryFee)} FCFA',
+                                style: const TextStyle(color: Colors.orange, fontSize: 14, fontWeight: FontWeight.w600)),
+                          ]),
+                        ],
+                        const Divider(height: 16),
+                        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                          const Text('Total à payer', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                          Text('${fmt.format(cart.total)} FCFA',
+                              style: const TextStyle(color: kPrimary, fontWeight: FontWeight.bold, fontSize: 20)),
+                        ]),
                       ]),
                     ),
                   ),

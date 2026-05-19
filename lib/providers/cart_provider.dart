@@ -12,12 +12,20 @@ class CartItem {
 class CartProvider extends ChangeNotifier {
   Store? _store;
   final List<CartItem> _items = [];
+  double _deliveryFee = 0;
 
-  Store?       get store     => _store;
-  List<CartItem> get items   => List.unmodifiable(_items);
-  bool         get isEmpty   => _items.isEmpty;
-  int          get itemCount => _items.fold(0, (s, i) => s + i.qty);
-  double       get total     => _items.fold(0.0, (s, i) => s + i.subtotal);
+  Store?         get store       => _store;
+  List<CartItem> get items       => List.unmodifiable(_items);
+  bool           get isEmpty     => _items.isEmpty;
+  int            get itemCount   => _items.fold(0, (s, i) => s + i.qty);
+  double         get subtotal    => _items.fold(0.0, (s, i) => s + i.subtotal);
+  double         get deliveryFee => _deliveryFee;
+  double         get total       => subtotal + _deliveryFee;
+
+  void setDeliveryFee(double fee) {
+    _deliveryFee = fee;
+    notifyListeners();
+  }
 
   int qtyOf(String productId) =>
       _items.where((i) => i.product.id == productId).firstOrNull?.qty ?? 0;

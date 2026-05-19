@@ -8,11 +8,13 @@ class StoreProvider extends ChangeNotifier {
   List<Order> _orders = [];
   bool _loading = false;
   String? _error;
+  double _deliveryFee = 0;
 
-  List<Store> get stores  => _stores;
-  List<Order> get orders  => _orders;
-  bool        get loading => _loading;
-  String?     get error   => _error;
+  List<Store> get stores      => _stores;
+  List<Order> get orders      => _orders;
+  bool        get loading     => _loading;
+  String?     get error       => _error;
+  double      get deliveryFee => _deliveryFee;
 
   Future<void> fetchStores() async {
     _loading = true; _error = null; notifyListeners();
@@ -22,9 +24,9 @@ class StoreProvider extends ChangeNotifier {
           .map((s) => Store.fromJson(s))
           .where((s) => s.status == 'active')
           .toList();
+      _deliveryFee = (res['deliveryFee'] as num?)?.toDouble() ?? 0;
     } catch (e) {
       _error = e.toString().replaceFirst('Exception: ', '');
-      // Données démo si API non disponible
       _stores = _demoStores();
     } finally {
       _loading = false; notifyListeners();
@@ -50,6 +52,7 @@ class StoreProvider extends ChangeNotifier {
     required String deliveryAddress,
     required String clientName,
     required String clientPhone,
+    double deliveryFee = 0,
     String? note,
   }) async {
     final res = await ApiService.post('/orders', {
@@ -58,7 +61,8 @@ class StoreProvider extends ChangeNotifier {
       'weight'         : weight,
       'quantity'       : quantity,
       'unitPrice'      : unitPrice,
-      'totalPrice'     : unitPrice * quantity,
+      'totalPrice'     : unitPrice * quantity + deliveryFee,
+      'deliveryFee'    : deliveryFee,
       'deliveryAddress': deliveryAddress,
       'clientName'     : clientName,
       'clientPhone'    : clientPhone,
