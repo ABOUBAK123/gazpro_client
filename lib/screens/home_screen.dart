@@ -24,7 +24,9 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<StoreProvider>().fetchStores();
+      if (!context.read<StoreProvider>().isLocked) {
+        context.read<StoreProvider>().fetchStores();
+      }
     });
   }
 
@@ -33,10 +35,15 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
+    final sp = context.watch<StoreProvider>();
+    final isLocked = sp.isLocked;
+
     return Scaffold(
       backgroundColor: kSurface,
       body: IndexedStack(index: _tab, children: [
-        _StoresTab(query: _query, searchCtrl: _search, onSearch: (v) => setState(() => _query = v)),
+        isLocked
+            ? StoreDetailScreen(store: sp.lockedStore!, embedded: true)
+            : _StoresTab(query: _query, searchCtrl: _search, onSearch: (v) => setState(() => _query = v)),
         const OrdersHistoryScreen(embedded: true),
         const CartScreen(),
         ProfileScreen(embedded: true),
@@ -51,7 +58,11 @@ class _HomeScreenState extends State<HomeScreen> {
           setState(() => _tab = i);
         },
         destinations: [
-          const NavigationDestination(icon: Icon(Icons.storefront_outlined), selectedIcon: Icon(Icons.storefront), label: 'Magasins'),
+          NavigationDestination(
+            icon: Icon(isLocked ? Icons.store_outlined : Icons.storefront_outlined),
+            selectedIcon: Icon(isLocked ? Icons.store : Icons.storefront),
+            label: isLocked ? 'Boutique' : 'Magasins',
+          ),
           const NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'Commandes'),
           NavigationDestination(
             icon: _CartNavIcon(),

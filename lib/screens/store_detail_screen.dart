@@ -10,7 +10,8 @@ import 'cart_screen.dart';
 
 class StoreDetailScreen extends StatelessWidget {
   final Store store;
-  const StoreDetailScreen({super.key, required this.store});
+  final bool embedded;
+  const StoreDetailScreen({super.key, required this.store, this.embedded = false});
 
   @override
   Widget build(BuildContext context) {
@@ -24,7 +25,8 @@ class StoreDetailScreen extends StatelessWidget {
           expandedHeight: 130,
           pinned: true,
           backgroundColor: kPrimary,
-          leading: BackButton(color: Colors.white),
+          automaticallyImplyLeading: !embedded,
+          leading: embedded ? null : BackButton(color: Colors.white),
           actions: [_CartBadge(store: store)],
           flexibleSpace: FlexibleSpaceBar(
             background: Container(

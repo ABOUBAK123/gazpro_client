@@ -9,12 +9,20 @@ class StoreProvider extends ChangeNotifier {
   bool _loading = false;
   String? _error;
   double _deliveryFee = 0;
+  Store? _lockedStore;
 
   List<Store> get stores      => _stores;
   List<Order> get orders      => _orders;
   bool        get loading     => _loading;
   String?     get error       => _error;
   double      get deliveryFee => _deliveryFee;
+  Store?      get lockedStore => _lockedStore;
+  bool        get isLocked    => _lockedStore != null;
+
+  void setLockedStore(Store store) {
+    _lockedStore = store;
+    notifyListeners();
+  }
 
   Future<void> fetchStores() async {
     _loading = true; _error = null; notifyListeners();

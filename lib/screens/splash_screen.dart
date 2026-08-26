@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/constants.dart';
+import '../core/store_lock_service.dart';
 import '../providers/auth_provider.dart';
+import '../providers/store_provider.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -24,6 +26,19 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
   Future<void> _init() async {
     await Future.delayed(const Duration(seconds: 2));
     if (!mounted) return;
+
+    final storeProvider = context.read<StoreProvider>();
+    final lockedId = await StoreLockService.getLockedStoreId()
+        ?? await StoreLockService.tryBindFromClipboard();
+
+    if (lockedId != null) {
+      final store = await storeProvider.fetchStoreDetail(lockedId);
+      if (store != null) {
+        storeProvider.setLockedStore(store);
+      }
+    }
+    if (!mounted) return;
+
     final auth = context.read<AuthProvider>();
     await auth.tryAutoLogin();
     if (!mounted) return;
