@@ -34,8 +34,11 @@ class StoreProvider extends ChangeNotifier {
           .toList();
       _deliveryFee = (res['deliveryFee'] as num?)?.toDouble() ?? 0;
     } catch (e) {
+      // Never fall back to fake/demo stores here — showing invented shops
+      // that don't exist in the real database is far more confusing than a
+      // clear "couldn't load, retry" state.
       _error = e.toString().replaceFirst('Exception: ', '');
-      _stores = _demoStores();
+      _stores = [];
     } finally {
       _loading = false; notifyListeners();
     }
@@ -94,20 +97,4 @@ class StoreProvider extends ChangeNotifier {
       _loading = false; notifyListeners();
     }
   }
-
-  List<Store> _demoStores() => [
-    Store(id: 'demo1', storeName: 'Gaz Express Abidjan', ownerName: 'M. Koné',
-          phone: '+225 07 00 00 00', address: 'Cocody, Abidjan', status: 'active',
-          products: [
-            GasProduct(id: 'p1', brand: 'Total', weight: '6', quantity: 50, unitPrice: 4500),
-            GasProduct(id: 'p2', brand: 'Total', weight: '12', quantity: 30, unitPrice: 8500),
-            GasProduct(id: 'p3', brand: 'Oryx', weight: '6', quantity: 20, unitPrice: 4200),
-          ]),
-    Store(id: 'demo2', storeName: 'Station Gaz Yopougon', ownerName: 'Mme. Touré',
-          phone: '+225 05 00 00 00', address: 'Yopougon, Abidjan', status: 'active',
-          products: [
-            GasProduct(id: 'p4', brand: 'Oryx', weight: '12', quantity: 15, unitPrice: 8000),
-            GasProduct(id: 'p5', brand: 'Shell', weight: '6', quantity: 40, unitPrice: 4700),
-          ]),
-  ];
 }

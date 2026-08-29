@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../core/constants.dart';
+import '../core/store_lock_service.dart';
 import '../providers/auth_provider.dart';
 import '../providers/store_provider.dart';
 import '../providers/cart_provider.dart';
@@ -23,11 +24,29 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!context.read<StoreProvider>().isLocked) {
-        context.read<StoreProvider>().fetchStores();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _loadStores());
+  }
+
+  // Give the store-lock a second chance here: if the splash screen's
+  // attempt failed (e.g. a transient network hiccup right at cold start),
+  // the store id is still saved locally (StoreLockService persists it as
+  // soon as the clipboard token is read, independently of the API call
+  // that follows) — retry it before falling back to the full marketplace.
+  Future<void> _loadStores() async {
+    final sp = context.read<StoreProvider>();
+    if (sp.isLocked) return;
+
+    final lockedId = await StoreLockService.getLockedStoreId();
+    if (lockedId != null) {
+      final store = await sp.fetchStoreDetail(lockedId);
+      if (store != null) {
+        sp.setLockedStore(store);
+        return;
       }
-    });
+    }
+
+    if (!mounted) return;
+    await context.read<StoreProvider>().fetchStores();
   }
 
   @override void dispose() { _search.dispose(); super.dispose(); }
@@ -127,6 +146,24 @@ class _StoresTab extends StatelessWidget {
       ),
       if (sp.loading)
         const SliverFillRemaining(child: Center(child: CircularProgressIndicator(color: kPrimary)))
+      else if (sp.error != null && stores.isEmpty)
+        SliverFillRemaining(
+          child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+            const Icon(Icons.wifi_off_rounded, size: 64, color: Colors.black26),
+            const SizedBox(height: 12),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 32),
+              child: Text(sp.error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.black45)),
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton.icon(
+              onPressed: () => context.read<StoreProvider>().fetchStores(),
+              icon: const Icon(Icons.refresh),
+              label: const Text('Réessayer'),
+              style: ElevatedButton.styleFrom(backgroundColor: kPrimary, foregroundColor: Colors.white),
+            ),
+          ])),
+        )
       else if (stores.isEmpty)
         const SliverFillRemaining(
           child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
